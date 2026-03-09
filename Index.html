@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shah Agha Mobile | Real-time POS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&family=Noto+Sans+Arabic:wght@400;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #000;
+      --card: #0d0d0d;
+      --border: #1a1a1a;
+      --text: #fff;
+      --accent: #00ff88;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', 'Noto Sans Arabic', sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .header-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+    .header-title span {
+      color: var(--text);
+    }
+    .layout {
+      max-width: 1300px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: 1fr 460px;
+      gap: 30px;
+    }
+    @media (max-width: 950px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .ticker-wrap {
+      background: #111;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 20px;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .ticker-item { display: inline-block; padding-right: 30px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .card label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #888;
+      font-weight: 800;
+      display: block;
+      margin-bottom: 5px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .full { grid-column: span 2; }
+    input, select, textarea {
+      width: 100%;
+      background: #050505;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #101010;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: 800;
+      text-transform: uppercase;
+      border-radius: 4px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .btn-add, .btn-download {
+      width: 100%;
+      padding: 14px;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+    .btn-add { background: var(--accent); color: #000; }
+    .btn-add:hover { background: #00e67a; }
+    .btn-download {
+      background: #fff;
+      color: #000;
+      font-size: 16px;
+      padding: 18px;
+    }
+    .btn-download:hover { background: #e6e6e6; }
+    .receipt-container {
+      background: #1a1a1a;
+      padding: 20px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: flex-start;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    #receipt-area {
+      background: #ffffff;
+      color: #000000;
+      padding: 45px;
+      width: 460px;
+      min-height: 720px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      border-radius: 6px;
+    }
+    .rtl { direction: rtl; text-align: right; }
+    .ltr { direction: ltr; text-align: left; }
+    .r-header {
+      text-align: center;
+      border-bottom: 3px solid #000;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+    }
+    .r-header h2 { font-weight: 900; font-size: 28px; }
+    .r-client-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      margin-bottom: 20px;
+    }
+    .r-table-head {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #000;
+      padding-bottom: 5px;
+      font-weight: 900;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    .item-list { flex-grow: 1; }
+    .item-entry {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 13px;
+      border-bottom: 1px dashed #eee;
+      padding-bottom: 5px;
+    }
+    .sub-text { font-size: 9px; color: #666; display: block; margin-top: 2px; }
+    .r-extras {
+      font-size: 9px;
+      color: #333;
+      margin-bottom: 10px;
+      line-height: 1.4;
+      text-align: left; /* keep extras aligned left */
+    }
+    .r-total-bar {
+      border-top: 2px solid #000;
+      padding-top: 15px;
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .total-amount { font-size: 32px; font-weight: 900; }
+    .stamp {
+      position: absolute;
+      top: -10px;
+      right: 0;
+      border: 3px solid #000;
+      padding: 2px 10px;
+      font-weight: 900;
+      font-size: 20px;
+      text-transform: uppercase;
+      transform: rotate(-12deg);
+      opacity: 0.15;
+      display: none;
+    }
+    .rtl .stamp {
+      left: 0;
+      right: auto;
+      transform: rotate(12deg);
+    }
+    .stamp.active { display: block; }
+    .r-footer {
+      margin-top: 30px;
+      font-size: 10px;
+      line-height: 1.5;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+      font-weight: 500;
+    }
+    .preview-side { display: none; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-title">SHAH AGHA <span>PRO POS</span></div>
+  </header>
+
+  <div class="ticker-wrap" id="ticker">
+    <div class="ticker-item">LOADING LIVE RATES...</div>
+  </div>
+
+  <div class="layout">
+    <div class="controls">
+      <div class="card">
+        <label>Language &amp; Region Settings</label>
+        <select id="langSelect" class="full" onchange="changeLang()">
+          <option value="en">USD / ENGLISH (USA)</option>
+          <option value="ar">AED / ARABIC (UAE)</option>
+          <option value="ps">AFN / PERSIAN (AFG)</option>
+        </select>
+        <div class="form-grid" style="margin-top:10px;">
+          <input type="text" id="storeAddr" class="full" placeholder="Shop Location">
+          <input type="text" id="storePhone" placeholder="Shop Phone">
+          <input type="text" id="storeEmail" placeholder="Shop Email">
+        </div>
+        <button class="btn-add" onclick="saveStore()">Update Shop Profile</button>
+      </div>
+
+      <div class="card">
+        <label>Customer Details</label>
+        <div class="form-grid">
+          <select id="stampSelect" class="full" onchange="updateStamp()">
+            <option value="paid">STAMP: PAID</option>
+            <option value="unpaid">STAMP: UNPAID</option>
+            <option value="none">NO STAMP</option>
+          </select>
+          <input type="text" id="inName" class="full" placeholder="Customer Name" oninput="live()">
+          <input type="text" id="inPhone" class="full" placeholder="Customer Contact" oninput="live()">
+          <textarea id="inNote" class="full" placeholder="Terms / Special Remarks..." oninput="live()"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>New Entry</label>
+        <div class="form-grid">
+          <input type="text" id="inModel" class="full" placeholder="Phone Model / Device">
+          <input type="text" id="inImei" placeholder="IMEI / SN">
+          <input type="number" id="inPrice" placeholder="Unit Price">
+          <input type="text" id="inWar" class="full" placeholder="Warranty Duration">
+        </div>
+        <button class="btn-add" onclick="addItem()"><i class="ph ph-plus"></i> Add Item</button>
+      </div>
+    </div>
+
+    <div class="preview-side">
+      <div class="receipt-container">
+        <div id="receipt-area" class="ltr">
+          <div class="r-header">
+            <h2>SHAH AGHA MOBILE</h2>
+            <div id="rShopMeta" class="r-shop-meta">---</div>
+          </div>
+
+          <div class="r-client-bar">
+            <div>
+              <p><strong id="lblBillTo">BILL TO:</strong></p>
+              <p id="rName">WALK-IN CUSTOMER</p>
+              <p id="rCPhone">---</p>
+            </div>
+            <div style="text-align: right;" id="metaRight">
+              <p><strong id="rInv">#SAM-0000</strong></p>
+              <p id="rDate"></p>
+              <p id="rClock" style="font-family:'JetBrains Mono'; font-size:9px; color:#888;"></p>
+            </div>
+          </div>
+
+          <div class="r-table-head">
+            <span id="lblDesc">DESCRIPTION</span>
+            <span id="lblTotal">TOTAL</span>
+          </div>
+
+          <div class="item-list" id="rItems"></div>
+
+          <div id="rNoteBox" class="r-note-box" style="display:none; padding:10px; background:#f4f4f4; margin-bottom:10px; font-size:11px;"></div>
+
+          <div id="rExtras" class="r-extras"></div>
+
+          <div class="r-total-bar">
+            <div id="sPaid" class="stamp active">PAID</div>
+            <div id="sUnpaid" class="stamp">UNPAID</div>
+            <p style="font-size: 11px; font-weight: 900;" id="lblFinalTotal">TOTAL AMOUNT</p>
+            <p class="total-amount"><span id="rTotal">0</span> <span id="currSym">$</span></p>
+          </div>
+
+          <div class="r-footer" id="rNotice">---</div>
+        </div>
+      </div>
+      <button class="btn-download" onclick="generatePDF()"><i class="ph ph-printer"></i> PRINT RECEIPT</button>
+    </div>
+  </div>
+
+  <script>
+    let cart = [];
+    const invID = "SAM-" + Math.floor(1000 + Math.random()*9000);
+    let latestRates = "";
+
+    const translations = {
+      en: { billTo: "BILL TO:", desc: "DESCRIPTION", total: "TOTAL", final: "TOTAL AMOUNT", paid: "PAID", unpaid: "UNPAID", curr: "USD", dir: "ltr", notice: "<strong>NOTICE:</strong> Warranty covers internal hardware issues only. No warranty for broken screens or liquid damage." },
+      ar: { billTo: "فاتورة إلى:", desc: "الوصف", total: "المجموع", final: "المبلغ الإجمالي", paid: "تم الدفع", unpaid: "غير مدفوع", curr: "AED", dir: "rtl", notice: "<strong>ملاحظة:</strong> الضمان يشمل الأعطال المصنعية الداخلية فقط. لا يشمل الضمان كسر الشاشة یا دخول السوائل." },
+      ps: { billTo: "بل به:", desc: "تفصیلات", total: "قیمت", final: "ټول مبلغ", paid: "تادیه شوی", unpaid: "نا تادیه شوی", curr: "AFN", dir: "rtl", notice: "<strong>یادونه:</strong> تضمین یوازې داخلي هارډویر ستونزې پوښي. د مات شوي سکرین یا اوبو زیان لپاره هیڅ تضمین نشته." }
+    };
+
+    // Update only the small clock every second
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('rClock').innerText = now.toLocaleTimeString();
+    }, 1000);
+
+    async function fetchRates() {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/AED');
+        const data = await res.json();
+        const afn = data.rates.AFN.toFixed(2);
+        const usd = data.rates.USD.toFixed(3);
+        const afnToUsd = (data.rates.AFN / data.rates.USD).toFixed(2);
+        latestRates = `AED→AFN: ${afn}, AED→USD: ${usd}, USD→AFN: ${afnToUsd}, USD→AED: ${(1/usd).toFixed(2)}`;
+        document.getElementById('ticker').innerHTML = `
+          <div class="ticker-item">● AED TO AFN: ${afn}</div>
+          <div class="ticker-item">● AED TO USD: ${usd}</div>
+          <div class="ticker-item">● USD TO AFN: ${afnToUsd}</div>
+          <div class="ticker-item">● USD TO AED: ${(1/usd).toFixed(2)}</div>
+        `;
+      } catch {
+        document.getElementById('ticker').innerText = "LIVE RATES UNAVAILABLE (OFFLINE)";
+        latestRates = "Rates unavailable";
+      }
+    }
+
+    window.onload = () => {
+      const saved = JSON.parse(localStorage.getItem('shahAghaData') || '{}');
+      if(saved.addr) {
+        document.getElementById('storeAddr').value = saved.addr;
+        document.getElementById('storePhone').value = saved.phone;
+        document.getElementById('storeEmail').value = saved.email;
+        document.getElementById('langSelect').value = saved.lang || 'en';
+      }
+      document.getElementById('rInv').innerText = "#" + invID;
+      document.getElementById('rDate').innerText = new Date().toLocaleDateString();
+      fetchRates();
+      setInterval(fetchRates, 600000);
+      changeLang();
+    };
+
+    function changeLang() {
+      const lang = document.getElementById('langSelect').value;
+      const t = translations[lang];
+      const area = document.getElementById('receipt-area');
+      area.className = t.dir;
+      document.getElementById('lblBillTo').innerText = t.billTo;
+      document.getElementById('lblDesc').innerText = t.desc;
+      document.getElementById('lblTotal').innerText = t.total;
+      document.getElementById('lblFinalTotal').innerText = t.final;
+      document.getElementById('currSym').innerText = t.curr;
+      document.getElementById('sPaid').innerText = t.paid;
+      document.getElementById('sUnpaid').innerText = t.unpaid;
+      document.getElementById('rNotice').innerHTML = t.notice;
+      document.getElementById('metaRight').style.textAlign = (t.dir === 'rtl') ? 'left' : 'right';
+      saveStore(); 
+      live();
+    }
+
+    function saveStore() {
+      const data = {
+        addr: document.getElementById('storeAddr').value,
+        phone: document.getElementById('storePhone').value,
+        email: document.getElementById('storeEmail').value,
+        lang: document.getElementById('langSelect').value
+      };
+      localStorage.setItem('shahAghaData', JSON.stringify(data));
+      document.getElementById('rShopMeta').innerHTML = `${data.addr.toUpperCase()}<br>${data.phone} | ${data.email}`;
+    }
+
+    function updateStamp() {
+      const v = document.getElementById('stampSelect').value;
+      document.getElementById('sPaid').classList.toggle('active', v === 'paid');
+      document.getElementById('sUnpaid').classList.toggle('active', v === 'unpaid');
+    }
+
+    function live() {
+      document.getElementById('rName').innerText = document.getElementById('inName').value.toUpperCase() || "WALK-IN CUSTOMER";
+      document.getElementById('rCPhone').innerText = document.getElementById('inPhone').value || "---";
+      const note = document.getElementById('inNote').value;
+      const nb = document.getElementById('rNoteBox');
+      nb.style.display = note ? 'block' : 'none';
+      nb.innerText = note;
+      let sum = cart.reduce((a,b) => a + (parseFloat(b.p) || 0), 0);
+      document.getElementById('rTotal').innerText = sum.toLocaleString();
+    }
+
+    function addItem() {
+      const m = document.getElementById('inModel').value;
+      const p = parseFloat(document.getElementById('inPrice').value) || 0;
+      if(!m) return;
+      cart.push({ m, p, imei: document.getElementById('inImei').value, war: document.getElementById('inWar').value });
+      const div = document.createElement('div');
+      div.className = 'item-entry';
+      div.innerHTML = `<div><strong>${m.toUpperCase()}</strong><span class="sub-text">IMEI: ${document.getElementById('inImei').value} | War: ${document.getElementById('inWar').value}</span></div><span>${p.toLocaleString()}</span>`;
+      document.getElementById('rItems').appendChild(div);
+      ['inModel','inImei','inPrice','inWar'].forEach(i => document.getElementById(i).value = '');
+      live();
+      // Capture exact time & rates on first item
+      if(cart.length === 1) {
+        const now = new Date();
+        const timeString = now.toLocaleString();
+        const ratesText = latestRates || 'Rates unavailable';
+        document.getElementById('rExtras').innerHTML = `Time: ${timeString}<br>Rates: ${ratesText}`;
+      }
+      // Toggle view
+      document.querySelector('.controls').style.display = 'none';
+      document.querySelector('.preview-side').style.display = 'block';
+    }
+
+    function resetForm() {
+      cart = [];
+      document.getElementById('rItems').innerHTML = '';
+      ['inModel','inImei','inPrice','inWar','inName','inPhone','inNote'].forEach(id => document.getElementById(id).value = '');
+      live();
+      document.getElementById('rExtras').innerHTML = '';
+      document.querySelector('.preview-side').style.display = 'none';
+      document.querySelector('.controls').style.display = 'block';
+    }
+
+    async function generatePDF() {
+      const area = document.getElementById('receipt-area');
+      const customerName = document.getElementById('inName').value || "Customer";
+      const dateStamp = new Date().toLocaleDateString().replace(/\//g, "-");
+      const canvas = await html2canvas(area, { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+      const imgData = canvas.toDataURL('image/png');
+      const imgWidth = 210;
+      const pageHeight = (canvas.height * imgWidth) / canvas.width;
+      const pdf = new jspdf.jsPDF('p', 'mm', [imgWidth, pageHeight]);
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, pageHeight);
+      pdf.save(`${customerName.replace(/\\s+/g, '_')}_${dateStamp}_Receipt.pdf`);
+      resetForm();
+    }
+  </script>
+</body>
+  </html>
